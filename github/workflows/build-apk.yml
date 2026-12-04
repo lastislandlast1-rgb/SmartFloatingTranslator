@@ -1,16 +1,15 @@
 name: Build Android APK
-
-on:
-  push:
-    branches: [ main, master ]
-  workflow_dispatch:
+on: [push]
 
 jobs:
-  build-apk:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Unzip project files
+        run: unzip -o "*.zip"
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -18,39 +17,17 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
 
-      - name: Install Android Build Tools & Platform 35
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Setup Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Build SQLite Lexicon Database & Copy to Android Assets
+      - name: Build APK
         run: |
-          if [ ! -f data/lexicon.db ] && [ -f etl/download_sources.py ]; then
-            KAIKKI_SLICE_MB=40 python3 etl/download_sources.py
-            python3 etl/import_pipeline.py
-          fi
-          mkdir -p android-app/app/src/main/assets
-          if [ -f data/lexicon.db ]; then
-            cp data/lexicon.db android-app/app/src/main/assets/lexicon.db
-          fi
+          cd android-app
+          gradle assembleDebug
 
-      - name: Build Debug APK
-        working-directory: android-app
-        run: gradle assembleDebug --no-daemon --stacktrace
-
-      - name: Upload APK Artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: LexiconEnglishPro-debug-apk
+          name: Lexicon-App-APK
           path: android-app/app/build/outputs/apk/debug/*.apk
+          
